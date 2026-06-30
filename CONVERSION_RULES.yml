@@ -1,0 +1,415 @@
+# Web-to-Markdown Conversion Rules Configuration
+#
+# File: CONVERSION_RULES.yml
+# Purpose: Define how to convert web pages to markdown following vault structure
+# Edit this file to customize conversion behavior for your specific needs
+
+---
+
+################################################################################
+# 1. SOURCE WEBSITES
+################################################################################
+
+source_websites:
+  # Example: Cline Extension documentation
+  - name: "Cline Extension"
+    url: "https://docs.cline.bot"
+    type: "official_documentation"
+    subject: "cline"
+    depth: "unlimited"  # Options: "landing_only", "1_level", "2_levels", "unlimited"
+    exclude_patterns:
+      - "/api/"  # Don't extract API reference (usually auto-generated)
+      - "/search"
+      - "/community"
+    include_patterns:
+      - "/getting-started"
+      - "/customization"
+      - "/cline-extension"
+    notes: "Convert ALL documentation except API references"
+
+  # Add more sources here as needed
+  # - name: "SQLFluff"
+  #   url: "https://docs.sqlfluff.com"
+  #   type: "official_documentation"
+  #   subject: "sqlfluff"
+  #   depth: "unlimited"
+
+################################################################################
+# 2. CONTENT SCOPE
+################################################################################
+
+content_scope:
+  extract_all: true                    # Extract everything or be selective?
+  preserve_images: true                # Keep images from source
+  preserve_code_blocks: true           # Keep code blocks verbatim
+  preserve_tables: true                # Keep data tables
+  preserve_links: true                 # Keep links to other pages
+  
+  exclude_sections:
+    - "navigation"                     # Headers, footers, menus
+    - "advertisements"                 # Promotional content
+    - "comments"                       # User comments/discussions
+    - "search_boxes"                   # Search functionality
+    - "table_of_contents"              # Auto-generated TOC
+    - "edit_links"                     # "Edit this page" buttons
+    - "breadcrumbs"                    # Breadcrumb navigation
+    - "related_articles"               # "Related posts" sections
+    - "cookie_notices"                 # GDPR/privacy notices
+    - "newsletter_signups"             # Email capture forms
+    - "version_switchers"              # "View in version X.Y" dropdowns
+
+################################################################################
+# 3. FOLDER MAPPING
+################################################################################
+
+folder_mapping:
+  # How to determine folder structure for new websites?
+  strategy: "mapping_file"  # Options: "auto_detect", "mapping_file", "manual"
+  
+  # If using mapping_file strategy:
+  mapping_file_template: "scripts/extraction/[subject]-topics-mapping.yml"
+  
+  # If using auto_detect strategy:
+  auto_detect:
+    enabled: false
+    use_url_path: true              # Use URL path as folder structure?
+    use_page_title: false           # Use page title for classification?
+    heuristics: true                # Use keyword matching for folder placement?
+
+  # Decision tree for ambiguous content:
+  ambiguous_content_handling: "ask_user"  # Options: "ask_user", "heuristics", "misc_folder"
+  
+  # If heuristics are enabled, keyword patterns:
+  keyword_patterns:
+    installation: ["install", "setup", "quickstart", "getting started"]
+    configuration: ["config", "options", "settings", "parameters"]
+    features: ["feature", "capability", "ability"]
+    customization: ["custom", "rule", "workflow", "skill", "hook"]
+    troubleshooting: ["error", "issue", "problem", "debug", "troubleshoot", "faq"]
+    examples: ["example", "tutorial", "walkthrough", "howto"]
+    reference: ["reference", "api", "specification", "syntax"]
+
+################################################################################
+# 4. FILE NAMING
+################################################################################
+
+file_naming:
+  strategy: "task_intent"  # Options: "page_title", "url_path", "task_intent", "user_defined"
+  
+  # Rules for task_intent naming:
+  task_intent_rules:
+    case: "lowercase"                  # Always lowercase
+    separator: "hyphen"                # Use hyphens, not underscores
+    max_length: 50                     # Max characters in filename
+    remove_special_chars: true         # Remove #, @, $, etc.
+    remove_articles: true              # Remove "the", "a", "an"
+    action_verbs:                      # Try to start with action verbs
+      - "install"
+      - "configure"
+      - "create"
+      - "setup"
+      - "run"
+      - "use"
+      - "understand"
+  
+  # Examples of good naming:
+  # install-cline.md         (what agent does)
+  # memory-bank.md           (feature explained)
+  # create-workflows.md      (how to do something)
+  # troubleshoot-auth.md     (problem resolution)
+  # cline_installation.md    (BAD - underscore)
+  # Installing Cline.md      (BAD - spaces, capitals)
+  # page1.md                 (BAD - not descriptive)
+
+################################################################################
+# 5. METADATA
+################################################################################
+
+metadata:
+  required_fields:
+    - source_url        # Where did this come from?
+    - last_reviewed     # When was it extracted?
+    - verified_against  # What product version?
+    - task_statement    # What does agent accomplish?
+  
+  optional_fields:
+    - author            # Who wrote it?
+    - license           # Usage rights?
+    - deprecation_notice  # Is this outdated?
+  
+  # Metadata format
+  format: "markdown_header"  # Format: YAML / Markdown Header / HTML Comment
+  
+  # Location in file
+  location: "top"  # Where in file: "top" / "bottom" / "separate_file"
+  
+  # Metadata template (markdown format):
+  template: |
+    # [Title]
+    
+    **Source:** [URL]
+    **Last Reviewed:** [YYYY-MM-DD]
+    **Verified Against:** [Product v#.#.#]
+    **Task:** [One sentence: what agent accomplishes]
+    
+    ---
+
+################################################################################
+# 6. CONTENT CLEANING
+################################################################################
+
+content_cleaning:
+  remove_navigation: true              # Remove headers, footers, menus
+  remove_ads: true                     # Remove promotional content
+  remove_toc: true                     # Remove table of contents
+  preserve_formatting: "simplify"      # Options: "simplify" / "preserve"
+  
+  # Simplification rules:
+  simplification:
+    combine_short_sections: true       # Merge sections <200 words?
+    remove_extra_whitespace: true      # Clean up extra spaces
+    standardize_headings: true         # Normalize H1, H2, H3 hierarchy
+    remove_font_styling: false         # Remove <span style=...>?
+  
+  # Link handling:
+  link_handling: "convert_to_relative"  # Options: "keep", "convert_to_relative", "remove"
+  
+  # Image handling:
+  image_handling: "preserve_with_alt"  # Options: "preserve", "preserve_with_alt", "remove"
+
+################################################################################
+# 7. WORKFLOW PREFERENCE
+################################################################################
+
+workflow_preference: "modular"  # Options: "one_big_script", "modular", "interactive", "config_driven"
+
+# If modular:
+modular_pipeline:
+  - "fetch_html"
+  - "parse_content"
+  - "clean_html"
+  - "convert_to_markdown"
+  - "organize_files"
+  - "add_metadata"
+  - "update_indices"
+  - "validate_output"
+
+# Parallelization:
+parallel_processing: true              # Process multiple files simultaneously?
+max_workers: 4                         # Number of parallel workers
+
+################################################################################
+# 8. FOLDER PLACEMENT DECISIONS
+################################################################################
+
+ambiguous_placement:
+  strategy: "heuristics"  # Options: "ask_user", "heuristics", "misc_folder"
+  
+  # If using heuristics, confidence threshold:
+  confidence_threshold: 0.75           # Min confidence (0.0-1.0) before placing
+  
+  # If below threshold, fallback:
+  fallback_strategy: "ask_user"        # Options: "ask_user", "misc_folder"
+  
+  # Create misc folders for unclassified content:
+  create_misc_folders: true
+  misc_folder_name: "miscellaneous"
+  misc_folder_review_required: true    # Flag misc files for manual review?
+
+################################################################################
+# 9. TESTING & VALIDATION
+################################################################################
+
+validation:
+  validate_before_writing: true        # Validate before saving files?
+  dry_run_mode: true                   # Run in dry-run by default?
+  
+  health_checks:
+    enabled: true                      # Run health checks after conversion?
+    check_metadata: true               # Metadata validation
+    check_links: true                  # Link validation
+    check_formatting: true             # Markdown formatting
+    check_size: true                   # File size validation
+    
+    # Quality gates:
+    quality_gates:
+      error_on_missing_metadata: true  # Stop if metadata missing?
+      error_on_broken_links: true      # Stop if broken links?
+      error_on_large_files: true       # Stop if file >8KB?
+      warn_on_ambiguous_placement: true  # Warn if placed by heuristics?
+  
+  preview_before_commit: true          # Show diff before writing?
+
+################################################################################
+# 10. EXISTING CONTENT HANDLING
+################################################################################
+
+existing_content:
+  handling: "skip_existing"  # Options: "overwrite", "skip_existing", "backup_and_overwrite"
+  
+  # If backup_and_overwrite:
+  backup_strategy: "timestamp"  # Naming: "timestamp" / "version_number" / "date"
+  backup_location: "backups/"   # Where to store backups
+  keep_old_versions: 3          # How many versions to keep?
+  
+  # Merge strategy:
+  merge_strategy: "none"  # Options: "none", "concatenate", "latest_only"
+  
+  # Conflict resolution:
+  if_content_changed: "ask"  # Options: "overwrite", "skip", "ask"
+
+################################################################################
+# 11. EXTRACTION TOOL CONFIGURATION
+################################################################################
+
+extraction_tools:
+  web_scraper: "beautifulsoup4"  # Library: "beautifulsoup4", "selenium", "requests"
+  
+  # Selenium configuration (if used):
+  selenium:
+    wait_time: 5                       # Seconds to wait for JS to load
+    headless: true                     # Run in headless mode?
+  
+  # Rate limiting:
+  rate_limiting:
+    enabled: true
+    requests_per_second: 1             # Don't hammer servers
+    delay_between_pages: 1             # Seconds between requests
+    respect_robots_txt: true           # Follow robots.txt?
+
+################################################################################
+# 12. OUTPUT CONFIGURATION
+################################################################################
+
+output:
+  vault_root: "/usr/local/hrsc/racamarda/projects/markdown-vault"
+  
+  # Subdirectory structure:
+  layer: "official"              # Layer: "official", "institutional", "agent-context"
+  
+  # File locations:
+  output_locations:
+    markdown_files: "official/[subject]/[domain]/"
+    raw_html: "scripts/extraction/raw-html/"
+    logs: "scripts/extraction/logs/"
+    reports: "scripts/extraction/reports/"
+  
+  # Encoding:
+  file_encoding: "utf-8"
+  
+  # Line endings:
+  line_endings: "unix"  # Options: "unix" (LF), "windows" (CRLF)
+
+################################################################################
+# 13. LOGGING & DEBUGGING
+################################################################################
+
+logging:
+  level: "info"  # Options: "debug", "info", "warning", "error"
+  file: "scripts/extraction/conversion.log"
+  console_output: true
+  
+  # What to log:
+  log_fetches: true                   # Log each URL fetch
+  log_conversions: true               # Log each conversion
+  log_placements: true                # Log folder placement decisions
+  log_errors: true                    # Log errors
+  log_warnings: true                  # Log warnings
+
+################################################################################
+# 14. GIT INTEGRATION
+################################################################################
+
+git:
+  enabled: true
+  auto_commit: false                  # Auto-commit after conversion?
+  
+  # Commit message template:
+  commit_message: "Convert [subject] documentation"
+  
+  # Include summary in commit:
+  include_summary: true
+  summary_format: |
+    Subject: [subject]
+    Files Added: [count]
+    Files Updated: [count]
+    Total Size: [size]
+
+################################################################################
+# 15. NOTIFICATIONS
+################################################################################
+
+notifications:
+  enabled: false
+  
+  # Notification channels:
+  email: false
+  slack: false
+  
+  # When to notify:
+  notify_on_completion: true
+  notify_on_errors: true
+  notify_on_warnings: false
+
+################################################################################
+# QUICK PRESETS
+################################################################################
+
+# Use these preset combinations for common scenarios:
+
+presets:
+  "official_docs":  # Converting official documentation
+    extract_all: true
+    preserve_code_blocks: true
+    validate_before_writing: true
+    dry_run_mode: true
+    existing_content: "skip_existing"
+  
+  "update_existing":  # Updating existing documentation
+    extract_all: true
+    existing_content: "backup_and_overwrite"
+    validate_before_writing: true
+    backup_strategy: "timestamp"
+  
+  "batch_conversion":  # Converting multiple pages
+    parallel_processing: true
+    max_workers: 4
+    dry_run_mode: true
+    validate_before_writing: true
+  
+  "interactive_mode":  # Ask questions for each decision
+    workflow_preference: "interactive"
+    ambiguous_placement: "ask_user"
+    preview_before_commit: true
+
+################################################################################
+# CURRENT PRESET SELECTION
+################################################################################
+
+# Which preset are you using?
+active_preset: "official_docs"
+
+# Or customize below by editing the settings above
+
+################################################################################
+# NOTES & REMINDERS
+################################################################################
+
+notes: |
+  # Reminders for Web-to-Markdown Conversion
+  
+  1. Always extract from official source (never Wikipedia/forums)
+  2. Preserve code blocks exactly (don't reformat)
+  3. Link to related files using relative paths
+  4. Update INDEX.md files after adding new files
+  5. Run health checks before committing
+  6. Use consistent file naming (task-intent based)
+  7. Include full source URL in metadata
+  8. Update MANIFEST.yml with new files
+  
+  # Common Issues
+  
+  - "File is too large" -> Split by domain
+  - "Links broken" -> Use relative paths (../ notation)
+  - "Lost formatting" -> Check preservation settings
+  - "Unsure where file goes" -> Check MANIFEST.yml for similar files
